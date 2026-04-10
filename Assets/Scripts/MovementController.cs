@@ -1,17 +1,29 @@
+using System;
+using System.Xml.Schema;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 [RequireComponent(typeof(Rigidbody2D))]
 public class MovementController : MonoBehaviour
 {
     private Rigidbody2D rb;
-    private Vector2 direction = Vector2.down;
+    private Vector2 direction = Vector2.zero;
     public float speed = 5f;
 
+
+    public InputActionAsset InputAsset;
+    public InputActionMap dropBombAction;
+    public InputActionReference BomberRef;
+    public InputAction MoveAction;
+    PlayerInput playerInput;
+
     [Header("Input")]
-    public KeyCode inputUp = KeyCode.W;
-    public KeyCode inputDown = KeyCode.S;
-    public KeyCode inputLeft = KeyCode.A;
-    public KeyCode inputRight = KeyCode.D;
+    public Key inputUp = Key.W;
+    public Key inputDown = Key.S;
+    public Key inputLeft = Key.A;
+    public Key inputRight = Key.D;
+
 
     [Header("Sprites")]
     public AnimatedSpriteRenderer spriteRendererUp;
@@ -25,21 +37,59 @@ public class MovementController : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         activeSpriteRenderer = spriteRendererDown;
+        InputActionMap ss = InputAsset.actionMaps[0];
+
+        playerInput = GetComponent<PlayerInput>();
+    }
+
+    void Start()
+    {
+        string k = InputControlPath.Combine(Keyboard.current, Key.CapsLock.ToString());
+        Debug.Log($"Key.CapsLock: {InputControlPath.Combine(Keyboard.current, Key.CapsLock.ToString())}");
+
+
+        KeyControl space = Keyboard.current.spaceKey;
+        // 1. 找到你要改的那個 Action (如果是用 InputActionReference)
+        // 2. 執行覆蓋 (針對第一個綁定 index 0)
+        // 這會把原本的按鍵直接改成空白鍵
+        MoveAction.ApplyBindingOverride(0, k);
+
+        // 3. 如果原本是啟用的，記得重新 Enable 才會生效
+        MoveAction.Enable();
+    }
+
+    private void RebindingInput()
+    {
+        print("rebinding.");
+        InputActionMap bomber = playerInput.currentActionMap;
+        // var a = bomber.actions[0];
+        playerInput.SwitchCurrentActionMap("Bomber");
+        MoveAction.PerformInteractiveRebinding().OnMatchWaitForAnother(0.1f).WithControlsExcluding("").WithCancelingThrough("").OnComplete(_ => { }).OnCancel(_ => { }).Start();
+        throw new NotImplementedException();
     }
 
     private void Update()
     {
-        if (Input.GetKey(inputUp)) {
-            SetDirection(Vector2.up, spriteRendererUp);
-        } else if (Input.GetKey(inputDown)) {
-            SetDirection(Vector2.down, spriteRendererDown);
-        } else if (Input.GetKey(inputLeft)) {
-            SetDirection(Vector2.left, spriteRendererLeft);
-        } else if (Input.GetKey(inputRight)) {
-            SetDirection(Vector2.right, spriteRendererRight);
-        } else {
-            SetDirection(Vector2.zero, activeSpriteRenderer);
-        }
+        // if (Input.GetKey(inputUp))
+        // {
+        //     SetDirection(Vector2.up, spriteRendererUp);
+        // }
+        // else if (Input.GetKey(inputDown))
+        // {
+        //     SetDirection(Vector2.down, spriteRendererDown);
+        // }
+        // else if (Input.GetKey(inputLeft))
+        // {
+        //     SetDirection(Vector2.left, spriteRendererLeft);
+        // }
+        // else if (Input.GetKey(inputRight))
+        // {
+        //     SetDirection(Vector2.right, spriteRendererRight);
+        // }
+        // else
+        // {
+        //     SetDirection(Vector2.zero, activeSpriteRenderer);
+        // }
     }
 
     private void FixedUpdate()
@@ -65,7 +115,8 @@ public class MovementController : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (other.gameObject.layer == LayerMask.NameToLayer("Explosion")) {
+        if (other.gameObject.layer == LayerMask.NameToLayer("Explosion"))
+        {
             DeathSequence();
         }
     }
